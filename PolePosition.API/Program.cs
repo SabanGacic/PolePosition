@@ -164,7 +164,8 @@ var stripeSettings = StripeSettings.FromEnvironment();
 builder.Services.AddSingleton(stripeSettings);
 builder.Services.AddSingleton<Stripe.IStripeClient>(new Stripe.StripeClient(stripeSettings.SecretKey));
 builder.Services.AddScoped<IPaymentService, PaymentService>();
-
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 var app = builder.Build();
 
 
