@@ -76,6 +76,18 @@ services:
     networks:
       - poleposition_net
 
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    container_name: poleposition_stripe_cli
+    depends_on:
+      - poleposition.api
+    environment:
+      STRIPE_API_KEY: "${STRIPE_SECRET_KEY}"
+    command: listen --events payment_intent.succeeded,payment_intent.payment_failed --forward-to http://poleposition.api:8080/api/Payments/webhook --skip-update
+    restart: unless-stopped
+    networks:
+      - poleposition_net
+
 networks:
   poleposition_net:
     driver: bridge

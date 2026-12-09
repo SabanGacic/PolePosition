@@ -31,6 +31,7 @@ public class ReservationDto
     public DateTime? ReviewedAt { get; set; }
     public string? RejectionReason { get; set; }
     public PaymentStatus? PaymentStatus { get; set; }
+    public bool IsPaid => PaymentStatus == PolePosition.API.Models.PaymentStatus.Completed;
     public DateTime CreatedAt { get; set; }
 }
 

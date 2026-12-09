@@ -21,10 +21,12 @@ public class ReservationService : IReservationService
     private static readonly TimeSpan CancellationDeadline = TimeSpan.FromHours(24);
 
     private readonly ApplicationDbContext _context;
+    private readonly IPaymentService _payments;
 
-    public ReservationService(ApplicationDbContext context)
+    public ReservationService(ApplicationDbContext context, IPaymentService payments)
     {
         _context = context;
+        _payments = payments;
     }
 
     public async Task<PagedResult<ReservationDto>> GetAsync(ReservationSearchQuery query, string userId, bool isAdmin)
@@ -233,7 +235,14 @@ public class ReservationService : IReservationService
 
         reservation.Status = ReservationStatus.Cancelled;
 
-        if (isAdmin && reservation.DriverId != userId)
+        var refunded = await _payments.RefundIfPaidAsync(reservation.Id);
+
+        if (refunded.HasValue)
+        {
+            AddNotification(reservation.DriverId, "Rezervacija otkazana, povrat sredstava",
+                $"Rezervacija za {reservation.Session.StartTime:dd.MM.yyyy HH:mm} (UTC) je otkazana. Povrat od {refunded.Value:0.00} je pokrenut.");
+        }
+        else if (isAdmin && reservation.DriverId != userId)
         {
             AddNotification(reservation.DriverId, "Rezervacija otkazana",
                 $"Vaša rezervacija za {reservation.Session.StartTime:dd.MM.yyyy HH:mm} (UTC) je otkazana.");

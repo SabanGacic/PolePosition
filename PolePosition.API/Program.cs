@@ -160,7 +160,10 @@ builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<ILapResultService, LapResultService>();
 builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-
+var stripeSettings = StripeSettings.FromEnvironment();
+builder.Services.AddSingleton(stripeSettings);
+builder.Services.AddSingleton<Stripe.IStripeClient>(new Stripe.StripeClient(stripeSettings.SecretKey));
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 var app = builder.Build();
 
