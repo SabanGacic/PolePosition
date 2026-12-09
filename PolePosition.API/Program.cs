@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json.Serialization;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -9,22 +10,43 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PolePosition.API.Common;
 using PolePosition.API.Data;
+using PolePosition.API.Messaging;
 using PolePosition.API.Middleware;
 using PolePosition.API.Models;
 using PolePosition.API.Services;
+using PolePosition.Contracts;
 
-// Load environment variables from the shared .env file in the repository root
-Env.Load(Path.Combine(Directory.GetCurrentDirectory(), "..", ".env"));
+
+
+// Load environment variables from the shared .env file in the repository root.
+// Inside Docker the file does not exist and the variables come from env_file instead.
+var envPath = Path.Combine(Directory.GetCurrentDirectory(), "..", ".env");
+if (File.Exists(envPath))
+{
+    Env.Load(envPath);
+}
+
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+
 
 var connectionString = Environment.GetEnvironmentVariable("CONNECTION_STRING");
 var jwtSettings = JwtSettings.FromEnvironment();
 
+
+
 builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton(RabbitMqSettings.FromEnvironment());
+builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
+builder.Services.AddSingleton<NotificationPublishInterceptor>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
+
+
 
 builder.Services.AddSwaggerGen(options =>
 {
@@ -38,14 +60,21 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Paste the JWT token here (without the 'Bearer ' prefix)."
     });
 
+
+
     options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
         [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+
+
+builder.Services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
+    options.UseSqlServer(connectionString)
+        .AddInterceptors(serviceProvider.GetRequiredService<NotificationPublishInterceptor>()));
+
+
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
@@ -59,6 +88,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+
+
 // Registered after AddIdentity so that JWT bearer becomes the default scheme
 builder.Services.AddAuthentication(options =>
     {
@@ -69,6 +100,8 @@ builder.Services.AddAuthentication(options =>
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
+
+
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -82,6 +115,8 @@ builder.Services.AddAuthentication(options =>
             ClockSkew = TimeSpan.Zero
         };
 
+
+
         options.Events = new JwtBearerEvents
         {
             OnTokenValidated = async context =>
@@ -93,6 +128,8 @@ builder.Services.AddAuthentication(options =>
                     return;
                 }
 
+
+
                 var dbContext = context.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
                 var isRevoked = await dbContext.RevokedTokens.AnyAsync(t => t.Jti == jti);
                 if (isRevoked)
@@ -103,18 +140,35 @@ builder.Services.AddAuthentication(options =>
         };
     });
 
+
+
 builder.Services.AddAuthorization();
+
+
 
 builder.Services.AddScoped<ITrackService, TrackService>();
 builder.Services.AddScoped<ISessionTypeService, SessionTypeService>();
 builder.Services.AddScoped<IEquipmentTypeService, EquipmentTypeService>();
+builder.Services.AddScoped<IKartService, KartService>();
+builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
+builder.Services.AddScoped<IIncidentService, IncidentService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<ILapResultService, LapResultService>();
+builder.Services.AddScoped<ILeaderboardService, LeaderboardService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+
 
 var app = builder.Build();
 
+
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -122,11 +176,19 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+
+
 app.UseAuthentication();
 app.UseAuthorization();
 
+
+
 app.MapControllers();
 
+
+
 await DbSeeder.SeedAsync(app.Services);
+
+
 
 app.Run();

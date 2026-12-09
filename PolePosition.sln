@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolePosition.API", "PolePos
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolePosition.Worker", "PolePosition.Worker\PolePosition.Worker.csproj", "{351AE01E-C64A-49BB-ACF6-FAC064C979DE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PolePosition.Contracts", "PolePosition.Contracts\PolePosition.Contracts.csproj", "{40501FC5-D8F6-4EEF-8636-4DB8725900CA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,6 +43,18 @@ Global
 		{351AE01E-C64A-49BB-ACF6-FAC064C979DE}.Release|x64.Build.0 = Release|Any CPU
 		{351AE01E-C64A-49BB-ACF6-FAC064C979DE}.Release|x86.ActiveCfg = Release|Any CPU
 		{351AE01E-C64A-49BB-ACF6-FAC064C979DE}.Release|x86.Build.0 = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|x64.Build.0 = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Debug|x86.Build.0 = Debug|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|x64.ActiveCfg = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|x64.Build.0 = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|x86.ActiveCfg = Release|Any CPU
+		{40501FC5-D8F6-4EEF-8636-4DB8725900CA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

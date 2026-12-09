@@ -335,7 +335,7 @@ namespace PolePosition.API.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Model")
                         .IsRequired()
@@ -348,6 +348,9 @@ namespace PolePosition.API.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.HasIndex("TrackId");
 
@@ -397,7 +400,8 @@ namespace PolePosition.API.Migrations
 
                     b.HasIndex("DriverId");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId", "DriverId")
+                        .IsUnique();
 
                     b.ToTable("LapResults");
                 });
@@ -573,7 +577,9 @@ namespace PolePosition.API.Migrations
 
                     b.HasIndex("ReviewedByUserId");
 
-                    b.HasIndex("SessionId");
+                    b.HasIndex("SessionId")
+                        .IsUnique()
+                        .HasFilter("[Status] <> 2");
 
                     b.ToTable("Reservations");
                 });

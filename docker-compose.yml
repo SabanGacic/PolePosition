@@ -1,16 +1,22 @@
-version: "3.9"
+name: poleposition
 
 services:
   polepositiondb:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04
     container_name: polepositiondb
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "${DB_SA_PASSWORD}"
+      MSSQL_SA_PASSWORD: "${DB_SA_PASSWORD}"
     ports:
       - "1433:1433"
     volumes:
       - polepositiondb_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - poleposition_net
 
@@ -23,6 +29,12 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - poleposition_net
 
@@ -32,12 +44,19 @@ services:
       dockerfile: PolePosition.API/Dockerfile
     container_name: poleposition_api
     depends_on:
-      - polepositiondb
-      - rabbitmq
+      polepositiondb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     ports:
       - "5000:8080"
     env_file:
       - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      CONNECTION_STRING: "${CONNECTION_STRING_DOCKER}"
+      RABBITMQ_HOST: "${RABBITMQ_HOST_DOCKER}"
+    restart: unless-stopped
     networks:
       - poleposition_net
 
@@ -47,10 +66,13 @@ services:
       dockerfile: PolePosition.Worker/Dockerfile
     container_name: poleposition_worker
     depends_on:
-      - rabbitmq
-      - polepositiondb
+      rabbitmq:
+        condition: service_healthy
     env_file:
       - .env
+    environment:
+      RABBITMQ_HOST: "${RABBITMQ_HOST_DOCKER}"
+    restart: unless-stopped
     networks:
       - poleposition_net
 

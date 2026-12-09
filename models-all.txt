@@ -1,0 +1,255 @@
+// ===== ApplicationUser.cs
+using Microsoft.AspNetCore.Identity;
+
+namespace PolePosition.API.Models;
+
+public class ApplicationUser : IdentityUser
+{
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
+    public string? ProfileImageUrl { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+  
+    public double AverageLapTime { get; set; }
+    public int TotalSessionsCompleted { get; set; }
+}
+// ===== EquipmentType.cs
+namespace PolePosition.API.Models;
+
+public class EquipmentType
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public decimal AdditionalPrice { get; set; }
+}
+// ===== IncidentRecord.cs
+namespace PolePosition.API.Models;
+
+public class IncidentRecord
+{
+    public int Id { get; set; }
+
+    public int KartId { get; set; }
+    public Kart? Kart { get; set; }
+
+    public int? SessionId { get; set; }
+    public Session? Session { get; set; }
+
+    public string Description { get; set; } = string.Empty;
+    public DateTime ReportedAt { get; set; } = DateTime.UtcNow;
+}
+// ===== Kart.cs
+namespace PolePosition.API.Models;
+
+public enum KartStatus
+{
+    Available,
+    InMaintenance,
+    OutOfService
+}
+
+public class Kart
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Model { get; set; } = string.Empty;
+    public int TrackId { get; set; }
+    public Track? Track { get; set; }
+    public KartStatus Status { get; set; } = KartStatus.Available;
+}
+// ===== LapResult.cs
+namespace PolePosition.API.Models;
+
+public class LapResult
+{
+    public int Id { get; set; }
+
+    public int SessionId { get; set; }
+    public Session? Session { get; set; }
+
+    public string DriverId { get; set; } = string.Empty;
+    public ApplicationUser? Driver { get; set; }
+
+    public TimeSpan LapTime { get; set; }
+    public int Position { get; set; }
+}
+// ===== MaintenanceRecord.cs
+namespace PolePosition.API.Models;
+
+public class MaintenanceRecord
+{
+    public int Id { get; set; }
+
+    public int KartId { get; set; }
+    public Kart? Kart { get; set; }
+
+    public DateTime ScheduledDate { get; set; }
+    public DateTime? CompletedDate { get; set; }
+    public string Description { get; set; } = string.Empty;
+}
+// ===== Notification.cs
+namespace PolePosition.API.Models;
+
+public class Notification
+{
+    public int Id { get; set; }
+
+    public string UserId { get; set; } = string.Empty;
+    public ApplicationUser? User { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public bool IsRead { get; set; } = false;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+// ===== Payment.cs
+namespace PolePosition.API.Models;
+
+public enum PaymentStatus
+{
+    Pending,
+    Completed,
+    Refunded,
+    Failed
+}
+
+public class Payment
+{
+    public int Id { get; set; }
+
+    public int ReservationId { get; set; }
+    public Reservation? Reservation { get; set; }
+
+    public decimal Amount { get; set; }
+    public string StripePaymentIntentId { get; set; } = string.Empty;
+    public PaymentStatus Status { get; set; } = PaymentStatus.Pending;
+
+    public decimal? RefundedAmount { get; set; }
+    public DateTime? RefundedAt { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+// ===== RecommendationLog.cs
+namespace PolePosition.API.Models;
+
+public class RecommendationLog
+{
+    public int Id { get; set; }
+
+    public string UserId { get; set; } = string.Empty;
+    public ApplicationUser? User { get; set; }
+
+    public int RecommendedSessionTypeId { get; set; }
+    public SessionType? RecommendedSessionType { get; set; }
+
+    public string Reason { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+// ===== Reservation.cs
+namespace PolePosition.API.Models;
+
+public enum ReservationStatus
+{
+    Pending,
+    Confirmed,
+    Cancelled,
+    Completed
+}
+
+public class Reservation
+{
+    public int Id { get; set; }
+
+    public string DriverId { get; set; } = string.Empty;
+    public ApplicationUser? Driver { get; set; }
+
+    public int SessionId { get; set; }
+    public Session? Session { get; set; }
+
+    public decimal TotalPrice { get; set; }
+    public ReservationStatus Status { get; set; } = ReservationStatus.Pending;
+
+    // Audit fields: who approved/rejected and why
+    public string? ReviewedByUserId { get; set; }
+    public ApplicationUser? ReviewedByUser { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? RejectionReason { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<ReservationEquipment> ReservationEquipments { get; set; } = new List<ReservationEquipment>();
+}
+// ===== ReservationEquipment.cs
+namespace PolePosition.API.Models;
+
+public class ReservationEquipment
+{
+    public int ReservationId { get; set; }
+    public Reservation? Reservation { get; set; }
+
+    public int EquipmentTypeId { get; set; }
+    public EquipmentType? EquipmentType { get; set; }
+}
+// ===== RevokedToken.cs
+namespace PolePosition.API.Models;
+
+public class RevokedToken
+{
+    public int Id { get; set; }
+    public string Jti { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime RevokedAt { get; set; } = DateTime.UtcNow;
+}
+// ===== Sessions.cs
+namespace PolePosition.API.Models;
+
+public enum SessionStatus
+{
+    Pending,
+    Confirmed,
+    Completed,
+    Cancelled
+}
+
+public class Session
+{
+    public int Id { get; set; }
+
+    public int TrackId { get; set; }
+    public Track? Track { get; set; }
+
+    public int SessionTypeId { get; set; }
+    public SessionType? SessionType { get; set; }
+
+    public int KartId { get; set; }
+    public Kart? Kart { get; set; }
+
+    public string? InstructorId { get; set; }
+    public ApplicationUser? Instructor { get; set; }
+
+    public DateTime StartTime { get; set; }
+    public DateTime EndTime { get; set; }
+    public decimal Price { get; set; }
+    public SessionStatus Status { get; set; } = SessionStatus.Pending;
+}
+// ===== SessionType.cs
+namespace PolePosition.API.Models;
+
+public class SessionType
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+}
+// ===== Track.cs
+namespace PolePosition.API.Models;
+
+public class Track
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Location { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public double LengthMeters { get; set; }
+}
