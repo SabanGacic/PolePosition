@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_stripe/flutter_stripe.dart'
+    show Stripe, StripeException, SetupPaymentSheetParameters, FailureCode;
+
 
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/models.dart';
 import '../services/api.dart';
 
+
 class ReservationsScreen extends StatefulWidget {
   const ReservationsScreen({super.key});
+
 
   @override
   State<ReservationsScreen> createState() => _ReservationsScreenState();
 }
+
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
   final List<ReservationDto> _items = [];
@@ -19,11 +25,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   bool _loading = true;
   String? _error;
 
+
   @override
   void initState() {
     super.initState();
     _load(reset: true);
   }
+
 
   Future<void> _load({bool reset = false}) async {
     if (reset) {
@@ -47,12 +55,17 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     }
   }
 
-  Future<void> _cancel(ReservationDto r) async {
+
+  void _toast(String message) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+
+  Future<bool> _confirm(String title, String message) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Otkazivanje'),
-        content: const Text('Da li ste sigurni da želite otkazati rezervaciju?'),
+        title: Text(title),
+        content: Text(message),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -63,18 +76,70 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    return ok == true;
+  }
+
+
+  Future<void> _cancel(ReservationDto r) async {
+    final message = r.isPaid
+        ? 'Da li ste sigurni da želite otkazati rezervaciju? Uplaćeni iznos bit će vraćen.'
+        : 'Da li ste sigurni da želite otkazati rezervaciju?';
+    if (!await _confirm('Otkazivanje', message)) return;
     try {
       await Api.cancelReservation(r.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Rezervacija otkazana.')));
+      _toast(r.isPaid
+          ? 'Rezervacija otkazana. Povrat sredstava je pokrenut.'
+          : 'Rezervacija otkazana.');
       _load(reset: true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      _toast(e.message);
     }
   }
+
+
+  Future<void> _pay(ReservationDto r) async {
+    if (!await _confirm(
+        'Plaćanje', 'Platiti ${formatMoney(r.totalPrice)} za ovu rezervaciju?')) {
+      return;
+    }
+    try {
+      final intent = await Api.createPaymentIntent(r.id);
+      Stripe.publishableKey = intent.publishableKey;
+      await Stripe.instance.applySettings();
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          paymentIntentClientSecret: intent.clientSecret,
+          merchantDisplayName: 'PolePosition',
+        ),
+      );
+      await Stripe.instance.presentPaymentSheet();
+      if (!mounted) return;
+      _toast('Plaćanje je uspješno. Potvrda je u obradi.');
+      await _waitForPaid(r.id);
+    } on StripeException catch (e) {
+      if (!mounted) return;
+      if (e.error.code != FailureCode.Canceled) {
+        _toast(e.error.localizedMessage ?? 'Plaćanje nije uspjelo.');
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _toast(e.message);
+    }
+  }
+
+
+  Future<void> _waitForPaid(int reservationId) async {
+    for (var i = 0; i < 5; i++) {
+      await Future.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+      await _load(reset: true);
+      final updated = _items.where((x) => x.id == reservationId);
+      if (updated.isNotEmpty && updated.first.isPaid) return;
+    }
+  }
+
 
   Color _statusColor(String s) {
     switch (s) {
@@ -88,6 +153,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         return Colors.orange;
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +193,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           }
           final r = _items[i];
           final canCancel = r.status == 'Pending' || r.status == 'Confirmed';
+          final canPay = r.status == 'Confirmed' && !r.isPaid;
           return Card(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Padding(
@@ -154,11 +221,21 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                   if (r.status == 'Cancelled' && r.rejectionReason != null)
                     Text('Razlog: ${r.rejectionReason}',
                         style: const TextStyle(color: Colors.red)),
-                  if (canCancel)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                          onPressed: () => _cancel(r), child: const Text('Otkaži')),
+                  if (canPay || canCancel)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (canCancel)
+                          TextButton(
+                              onPressed: () => _cancel(r),
+                              child: const Text('Otkaži')),
+                        if (canPay)
+                          FilledButton.icon(
+                            onPressed: () => _pay(r),
+                            icon: const Icon(Icons.payment),
+                            label: const Text('Plati'),
+                          ),
+                      ],
                     ),
                 ],
               ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+
 import '../services/api.dart';
+import 'edit_profile_screen.dart';
 import 'leaderboard_screen.dart';
 import 'login_screen.dart';
 import 'my_rides_screen.dart';
@@ -10,15 +12,19 @@ import 'recommendations_screen.dart';
 import 'reservations_screen.dart';
 import 'sessions_screen.dart';
 
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+
 class _HomeScreenState extends State<HomeScreen> {
   int _index = 0;
+
 
   @override
   Widget build(BuildContext context) {
@@ -49,28 +55,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+
 class _ProfileScreenState extends State<ProfileScreen> {
   String _name = '';
   String _email = '';
 
+
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (!mounted) return;
-      setState(() {
-        _name = p.getString('user_name') ?? '';
-        _email = p.getString('user_email') ?? '';
-      });
+    _loadUser();
+  }
+
+
+  Future<void> _loadUser() async {
+    final p = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _name = p.getString('user_name') ?? '';
+      _email = p.getString('user_email') ?? '';
     });
   }
+
+
+  Future<void> _openEditProfile() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const EditProfileScreen()));
+    await _loadUser();
+  }
+
 
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
@@ -95,6 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -107,6 +130,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(_name, style: Theme.of(context).textTheme.titleLarge),
           Text(_email),
           const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.edit),
+            title: const Text('Uredi profil i lozinku'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _openEditProfile,
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.notifications),

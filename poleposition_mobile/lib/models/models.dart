@@ -32,9 +32,8 @@ class EquipmentTypeDto {
   final String name;
   final double additionalPrice;
   EquipmentTypeDto(this.id, this.name, this.additionalPrice);
-  factory EquipmentTypeDto.fromJson(Map<String, dynamic> j) =>
-      EquipmentTypeDto(
-          j['id'] as int, j['name'] as String, (j['additionalPrice'] as num).toDouble());
+  factory EquipmentTypeDto.fromJson(Map<String, dynamic> j) => EquipmentTypeDto(
+      j['id'] as int, j['name'] as String, (j['additionalPrice'] as num).toDouble());
 }
 
 class SessionDto {
@@ -119,6 +118,7 @@ class ReservationDto {
             .toList(),
       );
 }
+
 class RecommendationDto {
   final int sessionTypeId;
   final String sessionTypeName;
@@ -187,6 +187,7 @@ class LeaderboardDto {
             : LeaderboardEntryDto.fromJson(j['me'] as Map<String, dynamic>),
       );
 }
+
 class LapResultDto {
   final int id;
   final int sessionId;
@@ -266,5 +267,35 @@ class MyStatsDto {
         ((j['progress'] ?? []) as List)
             .map((e) => ProgressPointDto.fromJson(e as Map<String, dynamic>))
             .toList(),
+      );
+}
+
+class ProfileDto {
+  final String firstName;
+  final String lastName;
+  final String email;
+
+  ProfileDto(this.firstName, this.lastName, this.email);
+
+  factory ProfileDto.fromJson(Map<String, dynamic> j) => ProfileDto(
+        j['firstName'] as String,
+        j['lastName'] as String,
+        j['email'] as String,
+      );
+}
+
+class PaymentIntentDto {
+  final double amount;
+  final String currency;
+  final String clientSecret;
+  final String publishableKey;
+
+  PaymentIntentDto(this.amount, this.currency, this.clientSecret, this.publishableKey);
+
+  factory PaymentIntentDto.fromJson(Map<String, dynamic> j) => PaymentIntentDto(
+        (j['amount'] as num).toDouble(),
+        j['currency'] as String,
+        j['clientSecret'] as String,
+        j['publishableKey'] as String,
       );
 }

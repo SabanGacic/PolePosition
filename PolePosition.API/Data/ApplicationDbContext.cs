@@ -27,12 +27,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RecommendationLog> RecommendationLogs => Set<RecommendationLog>();
     public DbSet<RevokedToken> RevokedTokens => Set<RevokedToken>();
 
+    public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
+
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-
+        builder.Entity<PasswordResetCode>(e =>
+{
+    e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    e.Property(x => x.CodeHash).IsRequired().HasMaxLength(256);
+    e.HasIndex(x => new { x.UserId, x.ExpiresAt });
+});
         // Composite key for the many-to-many join table
         builder.Entity<ReservationEquipment>()
             .HasKey(re => new { re.ReservationId, re.EquipmentTypeId });

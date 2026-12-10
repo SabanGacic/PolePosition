@@ -467,6 +467,42 @@ namespace PolePosition.API.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("PolePosition.API.Models.PasswordResetCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ExpiresAt");
+
+                    b.ToTable("PasswordResetCodes");
+                });
+
             modelBuilder.Entity("PolePosition.API.Models.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -858,6 +894,17 @@ namespace PolePosition.API.Migrations
                 });
 
             modelBuilder.Entity("PolePosition.API.Models.Notification", b =>
+                {
+                    b.HasOne("PolePosition.API.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PolePosition.API.Models.PasswordResetCode", b =>
                 {
                     b.HasOne("PolePosition.API.Models.ApplicationUser", "User")
                         .WithMany()

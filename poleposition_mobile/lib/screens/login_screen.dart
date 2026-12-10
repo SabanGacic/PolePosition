@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 
+
 import '../core/api_client.dart';
 import '../services/api.dart';
+import 'forgot_password_screen.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
+
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
@@ -18,6 +23,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _loading = false;
   String? _error;
+
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -36,6 +50,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +104,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2))
                           : const Text('Prijava'),
                     ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const ForgotPasswordScreen())),
+                    child: const Text('Zaboravljena lozinka?'),
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(

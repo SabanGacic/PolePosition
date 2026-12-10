@@ -1,5 +1,6 @@
 name: poleposition
 
+
 services:
   polepositiondb:
     image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04
@@ -20,6 +21,7 @@ services:
     networks:
       - poleposition_net
 
+
   rabbitmq:
     image: rabbitmq:3.13-management
     container_name: poleposition_rabbitmq
@@ -37,6 +39,7 @@ services:
       start_period: 20s
     networks:
       - poleposition_net
+
 
   poleposition.api:
     build:
@@ -60,6 +63,7 @@ services:
     networks:
       - poleposition_net
 
+
   poleposition.worker:
     build:
       context: .
@@ -76,8 +80,9 @@ services:
     networks:
       - poleposition_net
 
+
   stripe-cli:
-    image: stripe/stripe-cli:latest
+    image: stripe/stripe-cli:v1.54.0
     container_name: poleposition_stripe_cli
     depends_on:
       - poleposition.api
@@ -88,9 +93,11 @@ services:
     networks:
       - poleposition_net
 
+
 networks:
   poleposition_net:
     driver: bridge
+
 
 volumes:
   polepositiondb_data:
